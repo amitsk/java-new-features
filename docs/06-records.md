@@ -108,9 +108,7 @@ public record Point(int x, int y) {
 
     // Custom instance method
     public double distanceTo(Point other) {
-        int dx = this.x - other.x;
-        int dy = this.y - other.y;
-        return Math.sqrt(dx * dx + dy * dy);
+        return Math.hypot((double) x - other.x, (double) y - other.y);
     }
 
     // Static factory method
@@ -208,6 +206,24 @@ var swapped = point.swap();   // Pair<Integer, String>(42, "x")
 For these cases, stick with regular classes (or use Lombok if you want reduced boilerplate).
 
 ---
+
+## Exercise
+
+Compare two points at (3, 4) and compute the distance to the origin. Repeat with both coordinates multiplied by one million.
+
+```bash
+./gradlew :app:test --tests com.example.ChapterTest.chapter06
+```
+
+<details>
+<summary>Solution</summary>
+
+Record equality compares components. Convert before subtracting and use `Math.hypot` to avoid integer overflow. The distances are 5 and 5,000,000.
+
+[Read the executable solution](../app/src/test/java/com/example/ChapterTest.java#L61)
+
+</details>
+
 
 ## Key Takeaways
 

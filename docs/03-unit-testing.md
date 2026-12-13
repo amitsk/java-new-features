@@ -1,4 +1,4 @@
-# Chapter 3: Unit Testing with JUnit 5, Mockito & AssertJ
+# Chapter 3: Unit Testing with JUnit 6, Mockito & AssertJ
 
 **[← Chapter 2: Getting Started with Gradle](02-gradle.md)** | **[Chapter 4: Generics →](04-generics.md)**
 
@@ -18,17 +18,17 @@ We write tests **throughout** this tutorial, not as an afterthought. Getting int
 
 ## Dependencies
 
-Add to your `app/build.gradle.kts`:
+Add to your `app/build.gradle`:
 
-```kotlin
+```groovy
 dependencies {
-    testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
+    testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
-    testImplementation("org.mockito:mockito-junit-jupiter:5.11.0")
-    testImplementation("org.assertj:assertj-core:3.25.3")
+    testImplementation("org.mockito:mockito-junit-jupiter:5.25.0")
+    testImplementation("org.assertj:assertj-core:3.27.7")
 }
 
-tasks.named<Test>("test") {
+tasks.named("test") {
     useJUnitPlatform()
 }
 ```
@@ -94,7 +94,7 @@ Run with: `./gradlew test`
 
 ---
 
-## JUnit 5 Annotations
+## JUnit 6 Annotations
 
 | Annotation | Purpose |
 |---|---|
@@ -131,13 +131,13 @@ Run only "fast" tests:
 ./gradlew test -Ptags=fast
 ```
 
-Configure in `build.gradle.kts`:
+Configure in `build.gradle`:
 
-```kotlin
-tasks.named<Test>("test") {
+```groovy
+tasks.named("test") {
     useJUnitPlatform {
-        val tagsToInclude = project.findProperty("tags") as String? ?: ""
-        if (tagsToInclude.isNotBlank()) includeTags(tagsToInclude)
+        def tagsToInclude = project.findProperty("tags") ?: ""
+        if (tagsToInclude) includeTags(tagsToInclude)
     }
 }
 ```
@@ -352,6 +352,24 @@ void capturesUserOnSave() {
 > Always follow the pattern: set up → execute → verify. Add blank lines between sections for readability.
 
 ---
+
+## Exercise
+
+Test division with a fractional result and a zero divisor.
+
+```bash
+./gradlew :app:test --tests com.example.ChapterTest.chapter03
+```
+
+<details>
+<summary>Solution</summary>
+
+Expect 2.5 from 5 divided by 2. Wrap the zero-divisor call in a lambda passed to `assertThrows` so JUnit observes the exception.
+
+[Read the executable solution](../app/src/test/java/com/example/ChapterTest.java#L41)
+
+</details>
+
 
 ## Key Takeaways
 

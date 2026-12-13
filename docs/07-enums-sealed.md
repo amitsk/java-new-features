@@ -1,6 +1,6 @@
 # Chapter 7: Enums & Sealed Classes
 
-**[← Chapter 6: Records](06-records.md)** | **[Chapter 8: Key Java 17–21 Features →](08-java17-21-features.md)**
+**[← Chapter 6: Records](06-records.md)** | **[Chapter 8: Key Java 17–25 Features →](08-java17-21-features.md)**
 
 ---
 
@@ -233,6 +233,24 @@ public non-sealed interface CustomVehicle extends Vehicle {}  // anyone can impl
 
 ---
 
+## Exercise
+
+Classify each permitted shape by its sides using an exhaustive switch.
+
+```bash
+./gradlew :app:test --tests com.example.ChapterTest.chapter07
+```
+
+<details>
+<summary>Solution</summary>
+
+Match Circle, Rectangle and Triangle explicitly. Omitting a default makes the compiler flag a missing case if the hierarchy grows.
+
+[Read the executable solution](../app/src/test/java/com/example/ChapterTest.java#L68)
+
+</details>
+
+
 ## Key Takeaways
 
 - Enums can have fields, methods, and implement interfaces — they're more than constants
@@ -244,4 +262,4 @@ public non-sealed interface CustomVehicle extends Vehicle {}  // anyone can impl
 
 ---
 
-**[← Chapter 6: Records](06-records.md)** | **[Chapter 8: Key Java 17–21 Features →](08-java17-21-features.md)**
+**[← Chapter 6: Records](06-records.md)** | **[Chapter 8: Key Java 17–25 Features →](08-java17-21-features.md)**

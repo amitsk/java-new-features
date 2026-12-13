@@ -217,6 +217,24 @@ Consequences:
 
 ---
 
+## Exercise
+
+Convert a box containing “Java” into a box containing its length. Keep the original string.
+
+```bash
+./gradlew :app:test --tests com.example.ChapterTest.chapter04
+```
+
+<details>
+<summary>Solution</summary>
+
+Apply `word.map(String::length)`. The result type is `Box<Integer>` and the original box still contains “Java”.
+
+[Read the executable solution](../app/src/test/java/com/example/ChapterTest.java#L47)
+
+</details>
+
+
 ## Key Takeaways
 
 - Generics move `ClassCastException` from runtime to compile time

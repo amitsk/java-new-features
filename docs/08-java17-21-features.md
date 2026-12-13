@@ -6,9 +6,22 @@
 
 ## Overview
 
-Java releases a new version every 6 months. This chapter is a focused tour of the most impactful language and library additions from Java 17 through Java 25 (the current LTS) that aren't covered in their own dedicated chapters. Features are grouped by theme and labelled with the version where they became **final** (stable for production).
+Java releases a new version every 6 months. This chapter is a focused tour of the most impactful language and library additions from Java 17 through Java 25 (the current LTS) that aren't covered in their own dedicated chapters. The examples include earlier features for context. Preview labels refer to JDK 25.
 
----
+## Compact source files and instance main methods (Java 25, JEP 512)
+
+Run `java examples/Totals.java` from the project root. The compiler supplies an implicit class and imports public types exported by `java.base`. The launcher invokes the instance method `main`.
+
+```java
+void main() {
+    var totals = Stream.of(2, 3, 4)
+            .gather(Gatherers.scan(() -> 0, Integer::sum))
+            .toList();
+    IO.println(totals);
+}
+```
+
+Each input adds to the running total, producing `[2, 5, 9]`. Try replacing `scan` with `fold` to get only the final result, `[9]`.
 
 ## Text Blocks (Java 15 — Final)
 
@@ -200,15 +213,13 @@ try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
 }
 ```
 
-Blocking I/O inside a virtual thread causes the JVM (not the OS) to suspend it, freeing the carrier thread for other work. Great for I/O-bound high-concurrency code. Not a replacement for parallel streams when you need CPU-bound parallelism.
+Many blocking I/O operations inside a virtual thread cause the JVM (not the OS) to suspend it, freeing the carrier thread for other work. Great for I/O-bound high-concurrency code. Not a replacement for parallel streams when you need CPU-bound parallelism.
 
-> ⚠️ **Watch Out — Thread Pinning** — Avoid holding `synchronized` locks while blocking inside a virtual thread. Use `ReentrantLock` instead.
+Since Java 24, blocking inside `synchronized` no longer pins a virtual thread to its carrier (JEP 491). Holding a lock across slow I/O can still delay other callers. Native code can still cause pinning.
 
----
+## Stream Gatherers (Java 24 — Final, JEP 485)
 
-## Stream Gatherers (Java 25 — Final, JEP 485)
-
-The first new intermediate Stream operation since Java 8. Gatherers let you write **stateful, user-defined intermediate operations**:
+Gatherers let you write **stateful, user-defined intermediate operations**:
 
 ```java
 import java.util.stream.Gatherers;
@@ -225,9 +236,9 @@ IntStream.rangeClosed(1, 5).boxed()
     .toList();
 // [[1,2,3], [2,3,4], [3,4,5]]
 
-// fold — running accumulation (emits every step)
+// scan — running accumulation (emits every step)
 Stream.of(1, 2, 3, 4, 5)
-    .gather(Gatherers.fold(() -> 0, Integer::sum))
+    .gather(Gatherers.scan(() -> 0, Integer::sum))
     .toList();
 // [1, 3, 6, 10, 15]
 
@@ -241,33 +252,40 @@ Write your own gatherer with `Gatherer.ofSequential()` or `Gatherer.of()` for pa
 
 ---
 
-## Primitive Types in Patterns (Java 25 — Final, JEP 488)
+## Primitive Types in Patterns (Java 25 — Third Preview, JEP 507)
 
-Pattern matching now works with **primitive types**, unlocking them in `instanceof` and `switch`:
+A primitive pattern tests whether a conversion is exact. For example, `case int i` matches a `long` only when its value fits in an `int`.
+
+Run [Preview.java](../examples/Preview.java) with JDK 25 to try this alongside structured concurrency.
+
+```bash
+java --enable-preview --source 25 examples/Preview.java
+```
+
+For separate compilation use `javac --enable-preview --release 25 examples/Preview.java` and `java --enable-preview -cp examples Preview`.
 
 ```java
-// instanceof with primitive
-Object obj = 42;
-if (obj instanceof int i) {
-    System.out.println("int: " + i);
+import java.util.concurrent.StructuredTaskScope;
+
+String describe(long value) {
+    return switch (value) {
+        case int i -> "fits in int: " + i;
+        case long l -> "needs long: " + l;
+    };
 }
 
-// switch with primitive type patterns
-static String describe(long val) {
-    return switch (val) {
-        case int i when i < 0   -> "negative int";
-        case int i              -> "non-negative int";
-        case long l when l < 0  -> "negative long";
-        case long l             -> "large long: " + l;
-    };
+void main() throws InterruptedException {
+    try (var scope = StructuredTaskScope.open()) {
+        var small = scope.fork(() -> describe(42));
+        var large = scope.fork(() -> describe(3_000_000_000L));
+        scope.join();
+        IO.println(small.get());
+        IO.println(large.get());
+    }
 }
 ```
 
-Previously, primitives had to be boxed (`Integer`, `Long`) to participate in patterns. Now they're first-class.
-
----
-
-## Flexible Constructor Bodies (Java 25 — Final, JEP 492)
+## Flexible Constructor Bodies (Java 25 — Final, JEP 513)
 
 Before Java 25, constructors had a strict rule: if you call `super()` or `this()`, it **must be the very first statement**. This blocked many useful patterns:
 
@@ -283,7 +301,7 @@ class PositiveInt {
 }
 ```
 
-Java 25 allows statements **before** the `super()` / `this()` call, as long as they don't access `this`:
+Java 25 allows statements **before** the `super()` / `this()` call, under early construction rules. You can validate arguments and initialize fields declared in this class, but cannot read instance fields or call instance methods on the object being constructed:
 
 ```java
 // Java 25+
@@ -309,7 +327,7 @@ class Circle extends Shape {
 
 ---
 
-## Module Import Declarations (Java 25 — Final, JEP 494)
+## Module Import Declarations (Java 25 — Final, JEP 511)
 
 Import an entire Java module's public API with a single statement instead of listing dozens of packages:
 
@@ -339,33 +357,11 @@ public class Main {
 
 ---
 
-## Structured Concurrency (Java 25 — Final, JEP 505)
+## Structured Concurrency (Java 25 — Fifth Preview, JEP 505)
 
-Treat multiple concurrent tasks as a single unit of work with automatic cancellation and clean error handling:
+In the example above, `StructuredTaskScope.open()` creates a scope whose default policy requires all subtasks to succeed. Each `fork` starts a task. If one fails, the scope requests cancellation of unfinished siblings and `join()` throws. After a successful join, read each result with `get()`. Closing the scope waits for the threads to finish, so tasks should respond to interruption.
 
-```java
-import java.util.concurrent.StructuredTaskScope;
-
-record UserDetails(User user, List<Order> orders) {}
-
-UserDetails fetchUserDetails(int userId) throws Exception {
-    try (var scope = new StructuredTaskScope.ShutdownOnFailure()) {
-        var userTask   = scope.fork(() -> userRepo.findById(userId));
-        var ordersTask = scope.fork(() -> orderRepo.findByUser(userId));
-
-        scope.join().throwIfFailed();  // waits for both; cancels either if one fails
-
-        return new UserDetails(userTask.get(), ordersTask.get());
-    }
-}
-```
-
-**`ShutdownOnFailure`** — if any task fails, all others are cancelled automatically.  
-**`ShutdownOnSuccess`** — completes when the **first** task succeeds (race pattern).
-
-Compare to `CompletableFuture.allOf()` — no manual cancellation, no chained `.thenApply()`, exceptions propagate naturally.
-
----
+See the [Java 25 API](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/StructuredTaskScope.html) for other join policies.
 
 ## Scoped Values (Java 25 — Final, JEP 506)
 
@@ -391,23 +387,19 @@ void processRequest() {
 
 | | `ThreadLocal` | Scoped Value |
 |---|---|---|
-| Mutable | ✅ | ❌ Immutable after binding |
-| Cleanup required | ✅ `remove()` call | ❌ Automatic when scope exits |
-| Virtual thread support | ⚠️ Pinning risk | ✅ Designed for virtual threads |
-| Inheritance to child threads | Manual | ✅ Automatic |
+| Binding | Can change with `set()` | Fixed within a scope, nested scopes can rebind |
+| Cleanup | Call `remove()` when reusing threads | Automatic on scope exit |
+| Virtual threads | Supported, consider memory per thread | Supported |
+| Inheritance | Separate `InheritableThreadLocal` API | Inherited by structured subtasks, not arbitrary new threads |
 
----
+A bound object can still be mutable. Prefer immutable context objects.
 
 ## Ahead-of-Time Class Loading (Java 24, JEP 483)
 
-The JVM can pre-load and link classes at build time, putting them into a cache. On subsequent runs, the startup phase is skipped — the JVM jumps straight to running your code:
+An AOT cache can reduce startup work by reusing class loading and linking results. Java 25 simplifies cache creation (JEP 514). For a runnable JAR named `app.jar`, use the same JDK and application for both runs.
 
 ```bash
-# Training run — JVM records which classes are loaded
-java -XX:AOTMode=record -XX:AOTConfiguration=app.aotconf -jar app.jar
-
-# Build the AOT cache
-java -XX:AOTMode=create -XX:AOTConfiguration=app.aotconf -XX:AOTCache=app.aot -jar app.jar
+java -XX:AOTCacheOutput=app.aot -jar app.jar
 
 # Production run — uses the pre-built cache
 java -XX:AOTCache=app.aot -jar app.jar
@@ -425,6 +417,7 @@ A standard JDK API for reading, writing, and transforming `.class` files program
 
 ```java
 import java.lang.classfile.*;
+import java.nio.file.Path;
 
 // Read a class file
 ClassFile cf = ClassFile.of();
@@ -433,8 +426,8 @@ ClassModel model = cf.parse(Path.of("MyClass.class"));
 model.methods().forEach(method ->
     System.out.println(method.methodName() + " → " + method.methodTypeSymbol()));
 
-// Transform: strip all @Deprecated methods from a class
-byte[] transformed = cf.transform(model,
+// Transform: strip methods with the Deprecated attribute from a class
+byte[] transformed = cf.transformClass(model,
     ClassTransform.dropping(element ->
         element instanceof MethodModel m &&
         m.findAttribute(Attributes.deprecated()).isPresent()));
@@ -443,6 +436,24 @@ byte[] transformed = cf.transform(model,
 Mostly relevant for framework authors, bytecode agents, and tooling. As an application developer you'll rarely use this directly, but it's good to know it exists as the standard way to do classfile manipulation.
 
 ---
+
+## Exercise
+
+Predict how many values scan and fold produce for 2, 3 and 4 using a sum starting at zero.
+
+```bash
+./gradlew :app:test --tests com.example.ChapterTest.chapter08
+```
+
+<details>
+<summary>Solution</summary>
+
+Scan emits each running total, giving [2, 5, 9]. Fold emits only [9].
+
+[Read the executable solution](../app/src/test/java/com/example/ChapterTest.java#L78)
+
+</details>
+
 
 ## Key Takeaways
 
@@ -454,11 +465,11 @@ Mostly relevant for framework authors, bytecode agents, and tooling. As an appli
 | Sequenced Collections | 21 | Uniform first/last API |
 | Virtual Threads | 21 | Millions of concurrent tasks, simple blocking code |
 | Unnamed variables `_` | 22 | Suppress unused variable noise |
-| Stream Gatherers | 25 | User-defined windowing, folding, concurrent mapping |
-| Primitive patterns | 25 | Pattern match on `int`, `long`, etc. |
+| Stream Gatherers | 24 | User-defined windowing, folding, concurrent mapping |
+| Primitive patterns | 25 preview | Pattern match on `int`, `long`, etc. |
 | Flexible constructors | 25 | Pre-`super()` statements in constructors |
 | Module imports | 25 | Single-line import of an entire module |
-| Structured Concurrency | 25 | Composable, auto-cancelling concurrent tasks |
+| Structured Concurrency | 25 preview | Composable, auto-cancelling concurrent tasks |
 | Scoped Values | 25 | Thread-local context without the pitfalls |
 | AOT Class Loading | 24 | Faster startup via pre-built class cache |
 

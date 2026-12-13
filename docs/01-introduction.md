@@ -11,7 +11,7 @@ This tutorial is your guide to **modern Java** — Java 17 through Java 25. If y
 By the end, you'll be able to:
 
 - Write cleaner, more expressive Java using **Records**, **Sealed classes**, and **Pattern Matching**
-- Build and test projects with **Gradle** and **JUnit 5**
+- Build and test projects with **Gradle** and **JUnit 6**
 - Work with modern Java idioms like **Streams**, **Optional**, and **Text Blocks**
 - Make HTTP calls using Java's **built-in HTTP client**
 - Understand how the **JVM garbage collector** works — and which collector to pick
@@ -43,7 +43,7 @@ Not there yet? Start with the [official Java Tutorials](https://docs.oracle.com/
 | **JDK 25** | Latest LTS Java release | [Adoptium](https://adoptium.net/) or [SDKMAN!](https://sdkman.io/) |
 | **Gradle** | Build tool — manages dependencies and compilation | [gradle.org](https://gradle.org/) |
 | **IntelliJ IDEA Community** | Free, best-in-class Java IDE | [Download](https://www.jetbrains.com/idea/download/) |
-| **JUnit 5** | Modern unit testing framework | [junit.org](https://junit.org/junit5/) |
+| **JUnit 6** | Modern unit testing framework | [junit.org](https://junit.org/) |
 
 ---
 
@@ -77,7 +77,7 @@ java -version                        # openjdk version "25" ...
 java = "corretto-25"
 ```
 
-When anyone (or CI) `cd`s into the project, mise automatically activates Corretto 25. No manual `sdk use` needed.
+Run `mise install` in the project and use `mise exec -- java -version` to verify the selected JDK.
 
 > 💡 Available Java distributions via mise: `corretto-25`, `temurin-25`, `zulu-25`, `graalvm-25`. Run `mise ls-remote java` to see all options.
 
@@ -85,7 +85,7 @@ When anyone (or CI) `cd`s into the project, mise automatically activates Corrett
 ```bash
 mise install              # install all tools declared in .mise.toml
 mise list                 # show installed versions
-mise use java@temurin-21  # switch to Temurin 21 for this project only
+mise use java@temurin-25  # switch to Temurin 25 for this project only
 mise exec -- java -version # run a command with the project's Java version
 ```
 
@@ -105,19 +105,14 @@ mise exec -- java -version # run a command with the project's Java version
 [SDKMAN!](https://sdkman.io/) is the long-standing Java version manager, especially popular on macOS/Linux:
 
 ```bash
-curl -s "https://get.sdkman.io" | bash
-sdk install java 25-amzn      # Amazon Corretto 25 (LTS)
-sdk use java 25-amzn          # switch in current shell
-sdk default java 25-amzn      # set as global default
+sdk list java
+# Replace VERSION with a listed JDK 25 identifier.
+sdk install java VERSION
+sdk use java VERSION
 java -version
 ```
 
-Pin a version per project with a `.sdkmanrc` file in the project root:
-
-```bash
-# .sdkmanrc
-java=25-amzn
-```
+With Java 25 active, run `sdk env init` to generate a project-specific `.sdkmanrc`.
 
 Enable auto-switching: `sdkman_auto_env=true` in `~/.sdkman/etc/config`.
 
@@ -140,29 +135,11 @@ The rapid cadence means smaller, more focused feature sets per release — no mo
 
 ### Long-Term Support (LTS) Releases
 
-Not every version is suitable for production. **LTS releases** receive security patches and bug fixes for years:
+Java 17, 21 and 25 are recent LTS releases. Java 25 is the latest LTS. Support periods depend on your distribution and contract. See [Oracle’s support roadmap](https://www.oracle.com/java/technologies/java-se-support-roadmap.html) for Oracle JDK.
 
-| Version | Released | LTS? | Oracle Support Until |
-|---------|----------|------|----------------------|
-| Java 17 | Sep 2021 | ✅ | Sep 2029 |
-| Java 21 | Sep 2023 | ✅ | Sep 2031 |
-| **Java 25** | **Sep 2025** | **✅** | **Sep 2033** |
+### Preview and final features
 
-> 📝 **Note** — LTS releases happen every 4 versions (every 2 years). Java 17, 21, and 25 are the current trio. Java 29 will be the next LTS.
-
-**Key rule:** Use LTS releases for production applications. Non-LTS releases (18, 19, 20, 22, 23, 24) are great for experimenting but are not maintained long-term.
-
-### "Preview" vs. "Final" Features
-
-Many features graduate through stages:
-
-1. **Preview** — implemented but may change; must opt in with `--enable-preview`
-2. **Second preview** — refined based on feedback
-3. **Final/Standard** — stable, production-ready
-
-Throughout this tutorial we mark features with their graduation version. Anything marked ✅ Final is safe for production use today.
-
----
+Preview features may change or disappear. Use the matching JDK and opt in at compile time and runtime. Final features require no preview flags.
 
 ## What's New in Java 25
 
@@ -170,18 +147,18 @@ Java 25 is the **current LTS release (September 2025)** and the version this tut
 
 | Feature | JEP | Status |
 |---------|-----|--------|
-| Primitive Types in Patterns | JEP 488 | ✅ Final |
-| Flexible Constructor Bodies | JEP 492 | ✅ Final |
-| Module Import Declarations | JEP 494 | ✅ Final |
-| Structured Concurrency | JEP 505 | ✅ Final |
-| Scoped Values | JEP 506 | ✅ Final |
-| Stream Gatherers | JEP 485 | ✅ Final |
-| Quantum-Resistant Cryptography (ML-KEM, ML-DSA) | JEP 496/497 | ✅ Final |
-| Remove 32-Bit x86 Port | JEP 503 | ✅ Final |
+| Compact source files and instance main methods | JEP 512 | Final |
+| Flexible constructor bodies | JEP 513 | Final |
+| Module import declarations | JEP 511 | Final |
+| Scoped values | JEP 506 | Final |
+| Primitive types in patterns | JEP 507 | Third preview |
+| Structured concurrency | JEP 505 | Fifth preview |
+
+See the [Java 25 language changes](https://docs.oracle.com/en/java/javase/25/language/java-language-changes-summary.html) and [JDK 25 feature list](https://openjdk.org/projects/jdk/25/). Stream gatherers became final in Java 24.
 
 We'll cover **Structured Concurrency**, **Scoped Values**, **Stream Gatherers**, and **Primitive Patterns** in [Chapter 8](08-java17-21-features.md).
 
-> 💡 **Stepping Stones** — Even if you encounter Java 21 codebases at work (still very common), everything you learn here applies. Java is backward compatible. Java 21 code runs unchanged on Java 25.
+When migrating from Java 21, check dependencies, removed APIs and JVM flags. Recompile and run your tests on JDK 25.
 
 ---
 
@@ -190,7 +167,7 @@ We'll cover **Structured Concurrency**, **Scoped Values**, **Stream Gatherers**,
 Each chapter:
 1. Starts with **why the feature matters** — not just how it works
 2. Shows the **"old way"** (pre-Java 17) then the **new way** so you appreciate the improvement
-3. Has **runnable code examples** — all available in `app/src/`
+3. Includes snippets. Run selected examples from `app/src/` and `examples/`
 4. Ends with **Key Takeaways**
 5. Uses callouts:
    - 💡 **Tip** — best practices and efficiency hints
@@ -199,12 +176,29 @@ Each chapter:
 
 ---
 
+## Exercise
+
+Check the running JVM’s feature version without parsing a vendor-specific version string.
+
+```bash
+./gradlew :app:test --tests com.example.ChapterTest.chapter01
+```
+
+<details>
+<summary>Solution</summary>
+
+Use `Runtime.version().feature()` for the numeric release. The test also checks that the specification version is `"25"`.
+
+[Read the executable solution](../app/src/test/java/com/example/ChapterTest.java#L28)
+
+</details>
+
+
 ## Key Takeaways
 
 - Java ships every 6 months; **LTS releases** (17, 21, 25 …) are the stable production targets
 - **Java 25 (Sep 2025)** is the current LTS — this tutorial targets Java 25
 - Preview features require `--enable-preview`; Final features are stable for production
-- Everything in this tutorial uses code you can run starting with Chapter 2
 
 ---
 

@@ -172,10 +172,10 @@ List<String> results = futures.stream()
 
 ## Deserializing JSON with Jackson
 
-Add Jackson to `build.gradle.kts`:
+Add Jackson to `build.gradle`:
 
-```kotlin
-implementation("com.fasterxml.jackson.core:jackson-databind:2.17.1")
+```groovy
+implementation("com.fasterxml.jackson.core:jackson-databind:2.23.1")
 ```
 
 ```java
@@ -210,6 +210,24 @@ BodyHandlers.ofInputStream()     // stream for large responses
 ```
 
 ---
+
+## Exercise
+
+Fetch a user over HTTP and verify the decoded record without relying on a public API.
+
+```bash
+./gradlew :app:test --tests com.example.ChapterTest.chapter10
+```
+
+<details>
+<summary>Solution</summary>
+
+Bind an HTTP server to loopback on port zero, read the assigned port, check status 200 and decode the response using Jackson. Close the client and stop the server.
+
+[Read the executable solution](../app/src/test/java/com/example/ChapterTest.java#L97)
+
+</details>
+
 
 ## Key Takeaways
 

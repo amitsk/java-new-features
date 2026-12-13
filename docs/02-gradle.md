@@ -16,173 +16,66 @@ That gets painful fast. A **build tool** handles:
 - Compiling your code in the right order
 - Downloading and managing libraries (dependencies)
 - Running tests
-- Packaging your app into a runnable JAR
+- Packaging your application with its runtime dependencies
 
-**Gradle** is the modern choice for Java. It's faster than Maven (incremental builds, build cache) and uses a concise Kotlin or Groovy DSL.
+Gradle supports Groovy and Kotlin build scripts. This repository uses Groovy.
 
----
+## Verify your environment
 
-## Installing the JDK
-
-### Recommended: SDKMAN! (macOS / Linux)
-
-```bash
-curl -s "https://get.sdkman.io" | bash
-source "$HOME/.sdkman/bin/sdkman-init.sh"
-sdk install java 21.0.3-tem   # Eclipse Temurin (OpenJDK)
-sdk use java 21.0.3-tem
-java -version
-```
-
-### Windows
-
-Download the installer from [Adoptium](https://adoptium.net/), run it, and ensure the JDK `bin/` folder is on your `PATH`.
-
-### Verify
+Install JDK 25 using [Chapter 1](01-introduction.md). From the repository root run the following commands.
 
 ```bash
 java -version
-# openjdk version "21.0.3" 2024-04-16
 javac -version
-# javac 21.0.3
+./gradlew --version
 ```
 
-> ⚠️ **Watch Out — `JAVA_HOME`**
->
-> Many tools (Gradle, Maven, IDEs) rely on the `JAVA_HOME` environment variable. Set it to your JDK directory:
-> ```bash
-> export JAVA_HOME="$HOME/.sdkman/candidates/java/current"
-> ```
-> Add this to your `~/.bashrc` or `~/.zshrc` so it persists.
+Check that both Java tools report 25. The wrapper downloads Gradle 9.4.1 on first use. Gradle supports running on Java 25 from [9.1.0 onward](https://docs.gradle.org/current/userguide/compatibility.html). Use `gradlew.bat` on Windows.
 
----
+## Project layout
 
-## Creating a New Project
+- [settings.gradle](../settings.gradle) names the project and includes the `app` subproject.
+- [app/build.gradle](../app/build.gradle) selects the application entry point, toolchain and dependencies.
+- `app/src/main/java` contains application classes and `app/src/test/java` contains tests.
+- [gradle-wrapper.properties](../gradle/wrapper/gradle-wrapper.properties) selects the Gradle distribution.
 
-```bash
-mkdir my-java-app && cd my-java-app
-gradle init --type java-application --dsl kotlin
-```
+## Reading the build script
 
-Answer the prompts:
-- **Target Java version:** `21`
-- **Project structure:** `Single application project`
-- **Test framework:** `JUnit Jupiter`
+The project uses aliases such as `libs.junit` from [libs.versions.toml](../gradle/libs.versions.toml). The examples here and in later chapters expand them to Maven coordinates for readability. Avoid adding dependencies twice.
 
----
+These excerpts show how Gradle chooses a compiler and resolves libraries from Maven Central.
 
-## Understanding the Generated Files
-
-```
-my-java-app/
-├── gradlew                  # Gradle wrapper script (Linux/macOS)
-├── gradlew.bat              # Gradle wrapper script (Windows)
-├── gradle/
-│   └── wrapper/
-│       └── gradle-wrapper.properties   # Which Gradle version to use
-├── settings.gradle.kts      # Project name
-└── app/
-    ├── build.gradle.kts     # Build configuration for the 'app' subproject
-    └── src/
-        ├── main/java/com/example/
-        │   └── App.java     # Your application code
-        └── test/java/com/example/
-            └── AppTest.java # Your tests
-```
-
-### `settings.gradle.kts`
-
-```kotlin
-rootProject.name = "my-java-app"
-include("app")
-```
-
-Defines the project name and lists subprojects. Multi-module projects have multiple entries here.
-
-### `app/build.gradle.kts`
-
-```kotlin
+```groovy
 plugins {
-    application    // Adds 'run' task and creates an executable JAR
+    id 'application'
 }
 
 repositories {
-    mavenCentral() // Download dependencies from Maven Central
-}
-
-dependencies {
-    testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
-    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+    mavenCentral()
 }
 
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(21)
+        languageVersion = JavaLanguageVersion.of(25)
     }
 }
 
 application {
-    mainClass = "com.example.App"
+    mainClass = 'com.example.App'
 }
 
-tasks.named<Test>("test") {
+dependencies {
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.23.1'
+    testImplementation 'org.junit.jupiter:junit-jupiter:6.1.3'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
     useJUnitPlatform()
 }
 ```
 
-### The Gradle Wrapper (`gradlew`)
-
-> 💡 **Tip — Always use `./gradlew`, not `gradle`**
->
-> The wrapper downloads the exact Gradle version specified in `gradle-wrapper.properties`. This means everyone on the team (and CI) uses the same Gradle version regardless of what's installed globally. Always commit the wrapper files.
-
----
-
-## Setting the Java Toolchain
-
-The `java { toolchain { ... } }` block tells Gradle which JDK to use. Gradle can even **download the JDK automatically** if it isn't installed:
-
-```kotlin
-java {
-    toolchain {
-        languageVersion = JavaLanguageVersion.of(21)
-        vendor = JvmVendorSpec.ADOPTIUM  // optional: pin the vendor
-    }
-}
-```
-
-This is far better than relying on `JAVA_HOME` because it's captured in source control.
-
----
-
-## Adding Dependencies
-
-Dependencies are listed in the `dependencies { }` block of `build.gradle.kts`. Add Jackson for JSON handling:
-
-```kotlin
-dependencies {
-    testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
-    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
-    testImplementation("org.mockito:mockito-junit-jupiter:5.11.0")
-    testImplementation("org.assertj:assertj-core:3.25.3")
-
-    implementation("com.fasterxml.jackson.core:jackson-databind:2.17.1")
-    implementation("ch.qos.logback:logback-classic:1.5.6")
-}
-```
-
-**Configuration types:**
-
-| Configuration | Used when |
-|---|---|
-| `implementation` | Your main source code needs the library |
-| `testImplementation` | Only your test code needs it |
-| `testRuntimeOnly` | Only needed at test runtime (not compile time) |
-| `runtimeOnly` | Only needed at runtime, not compile time |
-
-After changing dependencies, run `./gradlew dependencies` to see the full dependency tree.
-
----
+The toolchain selects Java 25 for compilation and tests. The JVM that starts Gradle is selected separately. The launcher runs JUnit tests, so only the test runtime needs it.
 
 ## Essential Gradle Tasks
 
@@ -191,7 +84,7 @@ After changing dependencies, run `./gradlew dependencies` to see the full depend
 ./gradlew test          # Compile and run tests
 ./gradlew build         # Compile, test, and build a JAR
 ./gradlew clean         # Delete all build output
-./gradlew dependencies  # Print dependency tree
+./gradlew :app:dependencies  # Print dependency tree
 ./gradlew tasks         # List all available tasks
 ```
 
@@ -216,6 +109,24 @@ Gradle tracks input/output of each task. If source files haven't changed since t
 `UP-TO-DATE` means "nothing changed — skipping". This makes builds fast, especially in large projects.
 
 ---
+
+## Exercise
+
+Verify that Gradle packaged a nonempty logging configuration without opening a source directory.
+
+```bash
+./gradlew :app:test --tests com.example.ChapterTest.chapter02
+```
+
+<details>
+<summary>Solution</summary>
+
+Open `/logback.xml` with `App.class.getResourceAsStream`. Check for a non-null stream and a first byte other than -1, then close it.
+
+[Read the executable solution](../app/src/test/java/com/example/ChapterTest.java#L33)
+
+</details>
+
 
 ## Key Takeaways
 

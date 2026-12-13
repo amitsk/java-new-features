@@ -1,6 +1,6 @@
 # Chapter 9: Try-with-Resources & Exception Handling
 
-**[← Chapter 8: Key Java 17–21 Features](08-java17-21-features.md)** | **[Chapter 10: The New HTTP Client →](10-http-client.md)**
+**[← Chapter 8: Key Java 17–25 Features](08-java17-21-features.md)** | **[Chapter 10: The New HTTP Client →](10-http-client.md)**
 
 ---
 
@@ -194,6 +194,24 @@ try (var stream = Files.lines(path)) {
 
 ---
 
+## Exercise
+
+Make a read and a resource close both fail. Which exception reaches the caller?
+
+```bash
+./gradlew :app:test --tests com.example.ChapterTest.chapter09
+```
+
+<details>
+<summary>Solution</summary>
+
+Throw an IOException in the try body and another in close. The read failure is primary and its first suppressed exception contains the close failure.
+
+[Read the executable solution](../app/src/test/java/com/example/ChapterTest.java#L86)
+
+</details>
+
+
 ## Key Takeaways
 
 - **Try-with-resources** guarantees `close()` is called — always use it for `AutoCloseable` resources
@@ -204,4 +222,4 @@ try (var stream = Files.lines(path)) {
 
 ---
 
-**[← Chapter 8: Key Java 17–21 Features](08-java17-21-features.md)** | **[Chapter 10: The New HTTP Client →](10-http-client.md)**
+**[← Chapter 8: Key Java 17–25 Features](08-java17-21-features.md)** | **[Chapter 10: The New HTTP Client →](10-http-client.md)**

@@ -52,7 +52,7 @@ public class App {
         var json = """
                 {
                     "tutorial": "Modern Java",
-                    "chapters": 12
+                    "chapters": 15
                 }
                 """;
         log.info("Sample JSON: {}", json.strip());

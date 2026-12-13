@@ -1,6 +1,6 @@
 # Chapter 12: JSON Logging with Logback & Logstash
 
-**[← Chapter 11: Garbage Collection](11-garbage-collection.md)** | **[← Back to Table of Contents](../README.md)**
+**[← Chapter 11: Garbage Collection](11-garbage-collection.md)** | **[Chapter 13: Migration →](13-migration.md)**
 
 ---
 
@@ -31,13 +31,13 @@ This separation means you can swap Logback for another implementation without to
 
 ## Dependencies
 
-In `app/build.gradle.kts`:
+In `app/build.gradle`:
 
-```kotlin
+```groovy
 dependencies {
-    implementation("ch.qos.logback:logback-classic:1.5.6")
-    implementation("net.logstash.logback:logstash-logback-encoder:7.4")
-    implementation("org.slf4j:slf4j-api:2.0.13")
+    implementation("ch.qos.logback:logback-classic:1.6.8")
+    implementation("net.logstash.logback:logstash-logback-encoder:8.1")
+    implementation("org.slf4j:slf4j-api:2.0.20")
 }
 ```
 
@@ -77,54 +77,32 @@ public class OrderService {
 > log.debug("Processing: " + order.toDetailedString());
 >
 > // ✅ Good — the string is only built if DEBUG is enabled
-> log.debug("Processing: {}", order.toDetailedString());
+> log.atDebug().addArgument(order::toDetailedString).log("Processing: {}");
 > ```
 
 ---
 
-## Configuring JSON Output: `logback.xml`
+## Configuring JSON output
 
-Create `app/src/main/resources/logback.xml`:
+The application defaults to readable console output. To use [logback-json.xml](../app/src/main/resources/logback-json.xml) without changing the default, run the installed application on macOS or Linux.
+
+```bash
+./gradlew :app:installDist
+JAVA_OPTS=-Dlogback.configurationFile=logback-json.xml app/build/install/app/bin/app
+```
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <configuration>
-
-  <!-- JSON output to console — great for production/containers -->
   <appender name="JSON_CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
     <encoder class="net.logstash.logback.encoder.LogstashEncoder">
-      <!-- Include only the short class name, not full package -->
       <shortenedLoggerNameLength>36</shortenedLoggerNameLength>
     </encoder>
   </appender>
 
-  <!-- Human-readable output for local development -->
-  <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
-    <encoder>
-      <pattern>%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n</pattern>
-    </encoder>
-  </appender>
-
-  <!-- Use JSON in production, plain text locally -->
-  <springProfile name="prod">
-    <root level="INFO">
-      <appender-ref ref="JSON_CONSOLE"/>
-    </root>
-  </springProfile>
-
-  <springProfile name="!prod">
-    <root level="DEBUG">
-      <appender-ref ref="CONSOLE"/>
-    </root>
-  </springProfile>
-
-  <!-- Without Spring: uncomment this and remove springProfile blocks -->
-  <!--
   <root level="INFO">
     <appender-ref ref="JSON_CONSOLE"/>
   </root>
-  -->
-
 </configuration>
 ```
 
@@ -242,14 +220,32 @@ JSON output:
 
 ---
 
+## Exercise
+
+Encode a log event with a request identifier and verify that the context is cleared afterward.
+
+```bash
+./gradlew :app:test --tests com.example.ChapterTest.chapter12
+```
+
+<details>
+<summary>Solution</summary>
+
+Use `MDC.putCloseable` for a fresh key, copy the context into the event and parse the encoded bytes as JSON. Check the field inside the scope and its absence from MDC after closing.
+
+[Read the executable solution](../app/src/test/java/com/example/ChapterTest.java#L127)
+
+</details>
+
+
 ## Key Takeaways
 
 - Use **SLF4J** (`LoggerFactory.getLogger`) in your code — never import Logback directly
 - Configure **Logstash Logback Encoder** to output JSON for production log aggregation
 - Use **parameterized logging** (`{}`) instead of string concatenation for performance
 - Use **MDC** to attach request-scoped context (requestId, userId) automatically to every log line
-- Always **`MDC.clear()`** in a `finally` block to prevent context leaking across requests
+- Clean up MDC entries you own. Clear the entire map only when you own the whole context.
 
 ---
 
-**[← Chapter 11: Garbage Collection](11-garbage-collection.md)** | **[← Back to Table of Contents](../README.md)**
+**[← Chapter 11: Garbage Collection](11-garbage-collection.md)** | **[Chapter 13: Migration →](13-migration.md)**

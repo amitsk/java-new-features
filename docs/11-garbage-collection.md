@@ -69,7 +69,7 @@ G1 prioritises collecting the regions with the most garbage first (hence "Garbag
 
 ---
 
-## ZGC — Sub-Millisecond Pauses (Java 21 — Production Ready)
+## ZGC — Sub-Millisecond Pauses (Java 25)
 
 **ZGC** is designed for applications that need **very low pause times** (sub-millisecond) even on heaps of terabytes.
 
@@ -77,13 +77,12 @@ G1 prioritises collecting the regions with the most garbage first (hence "Garbag
 
 - Runs **concurrently** with the application — almost all GC work happens while your code runs
 - Pauses are only for a few safe-points (root scanning, sync) — typically < 1ms regardless of heap size
-- Supports **generational mode** in Java 21 for better throughput: `-XX:+UseZGC -XX:+ZGenerational`
+- Generational ZGC arrived in Java 21, became the default ZGC mode in 23 and the only mode in 24 (JEP 490).
 
 ### Key JVM Flags for ZGC
 
 ```bash
 -XX:+UseZGC                   # Enable ZGC
--XX:+ZGenerational            # Generational ZGC (Java 21+, better throughput)
 -Xms1g -Xmx8g                 # Heap sizing — same rules apply
 -XX:ConcGCThreads=4           # Number of concurrent GC threads
 ```
@@ -102,7 +101,7 @@ G1 prioritises collecting the regions with the most garbage first (hence "Garbag
 |---|---|
 | General purpose, most apps | **G1GC** (default) |
 | Need < 200ms pauses consistently | **G1GC** + `-XX:MaxGCPauseMillis=200` |
-| Need sub-millisecond pauses | **ZGC** (Java 21) |
+| Need sub-millisecond pauses | **ZGC** |
 | Huge heaps (100 GB+) | **ZGC** |
 | Batch jobs, max throughput | **Parallel GC** (`-XX:+UseParallelGC`) |
 
@@ -139,11 +138,29 @@ This writes GC events (with timestamps) to a rotating log file. Look for:
 
 ---
 
+## Exercise
+
+Check heap usage without assuming a specific collector or forcing a collection.
+
+```bash
+./gradlew :app:test --tests com.example.ChapterTest.chapter11
+```
+
+<details>
+<summary>Solution</summary>
+
+Take one memory usage snapshot. Used bytes cannot exceed committed bytes. Compare committed bytes with the maximum only when the maximum is defined.
+
+[Read the executable solution](../app/src/test/java/com/example/ChapterTest.java#L120)
+
+</details>
+
+
 ## Key Takeaways
 
 - The JVM's GC automatically frees unreachable objects — most objects are short-lived (Young Gen)
 - **G1GC** (default since Java 9) is a great choice for most server applications
-- **ZGC** achieves sub-millisecond pauses and is production-ready in Java 21
+- **ZGC** targets sub-millisecond pauses. Measure latency under realistic load
 - Always **measure GC behaviour with logging** before changing collectors or flags
 - Match `-Xms` and `-Xmx` in production to avoid heap resize overhead
 

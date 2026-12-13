@@ -294,6 +294,24 @@ long count = names.parallelStream()
 
 ---
 
+## Exercise
+
+From Zoe, Alex, Anna and Alex, collect unique names of at least four letters in alphabetical order.
+
+```bash
+./gradlew :app:test --tests com.example.ChapterTest.chapter05
+```
+
+<details>
+<summary>Solution</summary>
+
+Filter by length, call `distinct()`, then `sorted().toList()`. The result is Alex followed by Anna.
+
+[Read the executable solution](../app/src/test/java/com/example/ChapterTest.java#L54)
+
+</details>
+
+
 ## Key Takeaways
 
 - `List.of()`, `Set.of()`, `Map.of()` create **immutable** collections — use `new ArrayList<>(List.of(...))` for mutable
